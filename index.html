@@ -401,7 +401,9 @@ body.dk .smartlib-copyright{color:rgba(209,250,229,.45)}
 @media(max-width:1100px){.sg{grid-template-columns:repeat(3,1fr)}.pnt-g{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:900px){.sg{grid-template-columns:repeat(2,1fr)}.g2,.g3{grid-template-columns:1fr}.fr.c2,.fr.c3{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){#sb{position:fixed;z-index:100;transform:translateX(-100%)}#sb.open{transform:translateX(0)}#burger{display:block}.sg{grid-template-columns:1fr 1fr}.tb-chip{display:none}.srch{width:130px}.pnt-g{grid-template-columns:repeat(2,1fr)}#scan-reader,#register-isbn-reader,#pinjam-scan-reader{width:100%;height:58vh;min-height:360px;max-height:520px}.book-cover-upload-box{width:92px;height:128px}.cover-preview-wrap{width:100px;height:136px}.cover-actions .btn{flex:1;justify-content:center;min-height:40px}.bsk{overflow-x:auto;-webkit-overflow-scrolling:touch}.modal{width:94vw;max-height:88vh}#scan-reader video,#register-isbn-reader video,#pinjam-scan-reader video{height:58vh!important;min-height:360px!important;max-height:520px!important}.isbn-row{grid-template-columns:42px 42px auto;gap:6px}.isbn-edit-row{align-items:stretch}.isbn-edit-row input{width:100%;flex-basis:100%}.isbn-edit-row .btn{min-height:40px}.icon-btn{width:42px;height:42px;min-width:42px;font-size:17px}.scan-action-row{gap:6px}.scan-fallback-actions .btn{flex:1;justify-content:center;min-height:40px}.borang-preview-shell{padding:6px}.borang-arkib-page{transform-origin:top left}.lp-actions .btn{flex:1}.lp-usang-search{width:100%;min-width:0;flex-basis:100%}.lp-select-col{width:40px;min-width:40px}}
-.borang-rekod-table{table-layout:fixed;background:#fff;color:#000;font-family:"Times New Roman",serif;font-size:10.5pt;border-radius:0;box-shadow:none}.borang-rekod-table th,.borang-rekod-table td{padding:4px 5px;white-space:normal;overflow-wrap:anywhere;word-break:normal;background:#fff;color:#000;line-height:1.2}.borang-rekod-table th{height:15mm;vertical-align:middle;font-size:9pt;font-weight:bold;line-height:1.15;text-align:center}.borang-rekod-table tbody tr{height:22mm}.borang-rekod-table tr{break-inside:avoid;page-break-inside:avoid}.borang-rekod-table thead{display:table-header-group}.borang-rekod-table tfoot{display:table-footer-group}.borang-rekod-table .arkib-catatan{font-size:9.5pt;line-height:1.25}.borang-info-table{table-layout:fixed;background:#fff;color:#000}.borang-info-table td{background:#fff;color:#000}.borang-footer{break-inside:avoid}</style>
+.borang-rekod-table{table-layout:fixed;background:#fff;color:#000;font-family:"Times New Roman",serif;font-size:10.5pt;border-radius:0;box-shadow:none}.borang-rekod-table th,.borang-rekod-table td{padding:4px 5px;white-space:normal;overflow-wrap:anywhere;word-break:normal;background:#fff;color:#000;line-height:1.2}.borang-rekod-table th{height:15mm;vertical-align:middle;font-size:9pt;font-weight:bold;line-height:1.15;text-align:center}.borang-rekod-table tbody tr{height:22mm}.borang-rekod-table tr{break-inside:avoid;page-break-inside:avoid}.borang-rekod-table thead{display:table-header-group}.borang-rekod-table tfoot{display:table-footer-group}.borang-rekod-table .arkib-catatan{font-size:9.5pt;line-height:1.25}.borang-info-table{table-layout:fixed;background:#fff;color:#000}.borang-info-table td{background:#fff;color:#000}.borang-footer{break-inside:avoid}
+.penempatan-editor:empty{display:none}.penempatan-editor{margin-top:8px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);min-width:150px}.penempatan-editor .fr.c2{grid-template-columns:minmax(0,1fr)}.penempatan-editor input{min-width:0;width:100%}
+</style>
 <link id="smartlib-member-card-css" rel="stylesheet" href="./member-card.css">
 </head>
 <body>
@@ -1151,47 +1153,60 @@ function cariOD(){const q=(document.getElementById('opac-d-q')?.value||'').toLow
 // ═══════════════════════════════════════════════
 // PEROLEHAN + DAFTAR (DDC)
 // ═══════════════════════════════════════════════
-// PENEMPATAN v1 — defaults are suggestions; saved custom locations stay available.
-const TEMPAT_UTAMA_ASAS = ['Pusat Sumber','Kelas','Bilik Guru'];
-let _tempatTambahan = [];
+// PENEMPATAN v2 — free text, saved suggestions, direct per-row editing.
+const _penempatanSedangSimpan=new Set();
 function lokasiTeks(v){return String(v ?? '').trim().replace(/\s+/g,' ')}
 function lokasiHTML(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function senaraiTempat(semasa=''){
-  const values=[...TEMPAT_UTAMA_ASAS,..._tempatTambahan,...(D.buku||[]).map(b=>b.penempatan),semasa];
-  const unique=new Map();values.forEach(v=>{v=lokasiTeks(v);if(v&&!unique.has(v.toLocaleLowerCase('ms')))unique.set(v.toLocaleLowerCase('ms'),v)});
+  const unique=new Map();[...(D.buku||[]).map(b=>b.penempatan),semasa].forEach(v=>{v=lokasiTeks(v);if(v&&!unique.has(v.toLocaleLowerCase('ms')))unique.set(v.toLocaleLowerCase('ms'),v)});
   return [...unique.values()].sort((a,b)=>a.localeCompare(b,'ms'));
 }
-function pilihanTempat(semasa=''){
-  const key=lokasiTeks(semasa).toLocaleLowerCase('ms');
-  return '<option value="">Belum ditetapkan</option>'+senaraiTempat(semasa).map(v=>`<option value="${lokasiHTML(v)}"${v.toLocaleLowerCase('ms')===key?' selected':''}>${lokasiHTML(v)}</option>`).join('');
-}
-function medanPenempatan(prefix){return `<div class="fr c2"><div class="fg"><label for="${prefix}-tempat">Tempat Utama</label><select id="${prefix}-tempat" onchange="kemasRak('${prefix}')">${pilihanTempat()}</select><button type="button" class="btn b-gh b-xs" style="margin-top:5px" onclick="tambahTempat('${prefix}')">+ Tambah tempat</button></div><div class="fg"><label for="${prefix}-rak">Rak / Lokasi Khusus (pilihan)</label><input id="${prefix}-rak" maxlength="80" list="${prefix}-rak-list" placeholder="Contoh: Rak A2 / Tahun 2 Cempaka"><datalist id="${prefix}-rak-list"></datalist><small>Tempat simpanan biasa buku; status pinjaman direkod berasingan.</small></div></div>`}
-function tambahTempat(prefix){
-  const raw=prompt('Nama tempat utama baharu (contoh: Bilik Pemulihan):');if(raw===null)return;
-  let name=lokasiTeks(raw);if(!name)return;
-  if(name.length>120||/^[=]/.test(name)){toast('Nama tempat tidak sah (maksimum 120 aksara).','er');return}
-  name=senaraiTempat().find(v=>v.toLocaleLowerCase('ms')===name.toLocaleLowerCase('ms'))||name;
-  if(!senaraiTempat().includes(name))_tempatTambahan.push(name);
-  const el=document.getElementById(prefix+'-tempat');if(el){el.innerHTML=pilihanTempat(name);el.value=name;kemasRak(prefix)}
-}
+function cadanganTempat(semasa=''){return senaraiTempat(semasa).map(v=>`<option value="${lokasiHTML(v)}"></option>`).join('')}
+function medanPenempatan(prefix,wajib=prefix==='db'){return `<div class="fr c2"><div class="fg"><label for="${prefix}-tempat">Penempatan / Tempat Utama${wajib?' *':''}</label><input id="${prefix}-tempat" type="text" maxlength="120" list="${prefix}-tempat-list"${wajib?' required aria-required="true"':''} placeholder="Taip tempat / nama kelas" oninput="kemasRak('${prefix}')"><datalist id="${prefix}-tempat-list">${cadanganTempat()}</datalist><small>Boleh taip nama baharu, termasuk nama kelas tahun semasa.</small></div><div class="fg"><label for="${prefix}-rak">Rak / Lokasi Khusus (pilihan)</label><input id="${prefix}-rak" maxlength="80" list="${prefix}-rak-list" placeholder="Contoh: Rak A2 / Sudut Bacaan"><datalist id="${prefix}-rak-list"></datalist></div></div>`}
 function kemasRak(prefix){
   const tempat=lokasiTeks(document.getElementById(prefix+'-tempat')?.value).toLocaleLowerCase('ms');
   const rak=[...new Set((D.buku||[]).filter(b=>lokasiTeks(b.penempatan).toLocaleLowerCase('ms')===tempat).map(b=>lokasiTeks(b.rak)).filter(Boolean))];
   const list=document.getElementById(prefix+'-rak-list');if(list)list.innerHTML=rak.map(v=>`<option value="${lokasiHTML(v)}"></option>`).join('');
 }
-function bacaPenempatan(prefix){
-  const penempatan=lokasiTeks(document.getElementById(prefix+'-tempat')?.value),rak=lokasiTeks(document.getElementById(prefix+'-rak')?.value);
-  if(rak&&!penempatan){toast('Pilih tempat utama dahulu sebelum mengisi rak.','er');return null}
+function bacaPenempatan(prefix,wajib=false){
+  let penempatan=lokasiTeks(document.getElementById(prefix+'-tempat')?.value);const rak=lokasiTeks(document.getElementById(prefix+'-rak')?.value);
+  if(wajib&&!penempatan){toast('Sila isi penempatan bahan.','er');document.getElementById(prefix+'-tempat')?.focus();return null}
+  if(rak&&!penempatan){toast('Isi tempat utama dahulu sebelum mengisi rak.','er');return null}
   if(penempatan.length>120||rak.length>80||/^[=]/.test(penempatan)||/^[=]/.test(rak)){toast('Penempatan atau rak tidak sah.','er');return null}
+  penempatan=senaraiTempat().find(v=>v.toLocaleLowerCase('ms')===penempatan.toLocaleLowerCase('ms'))||penempatan;
   return {penempatan,rak};
 }
-function paparPenempatan(b){
-  const tempat=lokasiTeks(b.penempatan),rak=lokasiTeks(b.rak);
-  return `<div class="book-location" style="font-size:10px;color:var(--mu);margin-top:5px;white-space:normal;overflow-wrap:anywhere">📍 ${lokasiHTML(tempat||'Belum ditetapkan')}${rak?' · '+lokasiHTML(rak):''}</div>`;
+function kunciEditorPenempatan(id){return 'pl-'+Array.from(String(id)).map(c=>c.codePointAt(0).toString(16)).join('_')}
+function paparPenempatan(b,bolehEdit=false){
+  const tempat=lokasiTeks(b.penempatan),rak=lokasiTeks(b.rak),key=kunciEditorPenempatan(b.id);
+  return `<div class="book-location" style="font-size:10px;color:var(--mu);margin-top:5px;white-space:normal;overflow-wrap:anywhere">📍 ${lokasiHTML(tempat||'Belum ditetapkan')}${rak?' · '+lokasiHTML(rak):''}${bolehEdit?`<button type="button" class="btn b-gh b-xs" style="display:block;margin-top:5px" data-book-id="${lokasiHTML(b.id)}" onclick="bukaSuntingPenempatan(this.dataset.bookId)" aria-label="Edit penempatan ${lokasiHTML(b.judul||'buku')}">✏️ Edit penempatan</button><div id="${key}-editor" class="penempatan-editor"></div>`:''}</div>`;
+}
+function bukaSuntingPenempatan(id){
+  const b=(D.buku||[]).find(x=>String(x.id)===String(id));if(!b)return;
+  const prefix=kunciEditorPenempatan(id),box=document.getElementById(prefix+'-editor');if(!box)return;
+  if(_penempatanSedangSimpan.has(String(id)))return;
+  box.innerHTML=`${medanPenempatan(prefix,true)}<div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" id="${prefix}-simpan" class="btn b-em b-xs" data-book-id="${lokasiHTML(id)}" onclick="simpanPenempatanSenarai(this.dataset.bookId)">Simpan</button><button type="button" class="btn b-gh b-xs" data-book-id="${lokasiHTML(id)}" onclick="batalPenempatanSenarai(this.dataset.bookId)">Batal</button></div>`;
+  document.getElementById(prefix+'-tempat').value=lokasiTeks(b.penempatan);document.getElementById(prefix+'-rak').value=lokasiTeks(b.rak);kemasRak(prefix);document.getElementById(prefix+'-tempat').focus();
+}
+function batalPenempatanSenarai(id){if(_penempatanSedangSimpan.has(String(id)))return;const box=document.getElementById(kunciEditorPenempatan(id)+'-editor');if(box)box.innerHTML=''}
+async function simpanPenempatanSenarai(id){
+  id=String(id);if(_penempatanSedangSimpan.has(id))return;
+  const b=(D.buku||[]).find(x=>String(x.id)===id);if(!b)return;
+  const prefix=kunciEditorPenempatan(id),lokasi=bacaPenempatan(prefix,true);if(!lokasi)return;
+  const btn=document.getElementById(prefix+'-simpan');_penempatanSedangSimpan.add(id);if(btn){btn.disabled=true;btn.textContent='Menyimpan...'}
+  try{
+    const res=await api({action:'kemaskini',sheet:'buku',id,data:lokasi},0);if(!res?.ok)throw new Error(res?.error||'Gagal menyimpan penempatan.');
+    Object.assign(b,lokasi);if(window.upsertBookIndex)window.upsertBookIndex({...b});
+    const flt=document.getElementById('flt-tempat');if(flt){const selected=flt.value;flt.innerHTML=pilihanPenapisPenempatan(selected);flt.value=selected}
+    if(window.refreshPerolehanAfterEdit)window.refreshPerolehanAfterEdit();else pgPerolehan();
+    toast('Penempatan buku dikemas kini.','ok');
+  }catch(e){toast(e.message||'Gagal menyimpan penempatan.','er')}
+  finally{_penempatanSedangSimpan.delete(id);if(btn){btn.disabled=false;btn.textContent='Simpan'}}
 }
 function padanPenempatan(b,value){return !value||(value==='__belum__'?!lokasiTeks(b.penempatan):lokasiTeks(b.penempatan).toLocaleLowerCase('ms')===value.toLocaleLowerCase('ms'))}
 function teksCariBuku(b){return [b.judul,b.pengarang,b.isbn,b.no_panggilan,b.no_perolehan,b.penempatan,b.rak].map(v=>String(v??'')).join(' ').toLocaleLowerCase('ms')}
-function penapisPenempatan(){return `<select id="flt-tempat" aria-label="Tapis tempat utama" onchange="filtB()" style="padding:6px 9px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:11.5px;background:var(--inp);color:var(--tx);max-width:100%"><option value="">Semua Penempatan</option><option value="__belum__">Belum ditetapkan</option>${senaraiTempat().map(v=>`<option value="${lokasiHTML(v)}">${lokasiHTML(v)}</option>`).join('')}</select>`}
+function pilihanPenapisPenempatan(semasa=''){return '<option value="">Semua Penempatan</option><option value="__belum__">Belum ditetapkan</option>'+senaraiTempat(semasa==='__belum__'?'':semasa).map(v=>`<option value="${lokasiHTML(v)}">${lokasiHTML(v)}</option>`).join('')}
+function penapisPenempatan(){return `<select id="flt-tempat" aria-label="Tapis tempat utama" onchange="filtB()" style="padding:6px 9px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:11.5px;background:var(--inp);color:var(--tx);max-width:100%">${pilihanPenapisPenempatan()}</select>`}
 
 let _bPg=1,_bPPg=30,_bSort='no_perolehan',_bAsc=true,_bFilt=[];
 function pgPerolehan(){_bFilt=[...D.buku];_bPg=1;sortB();document.getElementById('content').innerHTML=`
@@ -1222,7 +1237,7 @@ ${editBookModalHtml()}
 function sortB(c){if(c){if(_bSort===c)_bAsc=!_bAsc;else{_bSort=c;_bAsc=true}}_bFilt.sort((a,b)=>{const va=String(a[_bSort]||'').toLowerCase(),vb=String(b[_bSort]||'').toLowerCase();if(!isNaN(parseFloat(va))&&!isNaN(parseFloat(vb)))return _bAsc?parseFloat(va)-parseFloat(vb):parseFloat(vb)-parseFloat(va);return _bAsc?va.localeCompare(vb):vb.localeCompare(va)});renderB()}
 function filtB(){const q=(document.getElementById('src-b')?.value||'').toLowerCase(),k=document.getElementById('flt-k')?.value||'',p=document.getElementById('flt-p')?.value||'';_bFilt=(D.buku||[]).filter(b=>{const qm=!q||(b.judul+b.no_panggilan+(b.isbn||'')+(b.no_perolehan||'')+(b.pengarang||'')).toLowerCase().includes(q);const np=String(b.no_panggilan||'').trim().toUpperCase();let km=true;if(k)km=np.charAt(0)===k;return qm&&km&&(!p||b.punca===p)});_bPg=1;sortB()}
 function renderB(){const st=(_bPg-1)*_bPPg,en=Math.min(st+_bPPg,_bFilt.length),pg=_bFilt.slice(st,en);const tb=document.getElementById('tbody-b'),info=document.getElementById('b-info'),bar=document.getElementById('b-pgb');if(tb)tb.innerHTML=rowsB(pg);if(info)info.textContent=`${st+1}–${en} daripada ${_bFilt.length} (${D.buku.length} jumlah)`;if(bar){const tot=Math.ceil(_bFilt.length/_bPPg);let btn='';for(let i=1;i<=tot;i++){if(i<=2||i>tot-1||Math.abs(i-_bPg)<=1)btn+=`<button class="pgbn${_bPg===i?' on':''}" onclick="_bPg=${i};renderB()">${i}</button>`;else if(!btn.endsWith('...'))btn+=`<span style="color:var(--mu);padding:2px 4px">...</span>`}bar.innerHTML=btn}}
-function rowsB(buku){if(!buku.length)return`<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--mu)">Tiada rekod.</td></tr>`;return buku.map(b=>`<tr><td style="width:48px">${coverHtml(b,'cover-small')}</td><td><span class="bdg bg-cy">${b.no_perolehan||'–'}</span></td><td><span class="no-panggilan" style="font-size:10.5px;font-weight:700;color:${wNP(b.no_panggilan)};background:${wNP(b.no_panggilan)}18;padding:2px 5px;border-radius:4px">${b.no_panggilan||'–'}</span></td><td style="max-width:170px"><div style="font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.judul||'–'}</div><div style="font-size:9.5px;color:var(--mu)">${ddcKat(b.no_panggilan)}${isBukuDilupuskan(b)?' <span class="bdg bg-re" style="margin-left:4px">Dilupuskan</span>':''}</div>${paparPenempatan(b)}</td><td style="font-size:10.5px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.pengarang||'–'}</td><td>${b.tahun||'–'}</td><td><span class="bdg bg-am">${b.punca||'–'}</span></td><td style="font-size:10.5px">${fmtRM(b.harga_rm,b.harga_sen)}</td><td><div style="display:flex;gap:3px"><button type="button" class="btn b-gh b-xs" onclick="editB(this.dataset.bookId)" data-book-id="${escapeHtml(String(b.id))}" title="Edit Rekod">✏️</button><button class="btn b-gh b-xs" onclick="padamB(${b.id})" style="color:var(--red)">🗑️</button></div></td></tr>`).join('')}
+function rowsB(buku){if(!buku.length)return`<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--mu)">Tiada rekod.</td></tr>`;return buku.map(b=>`<tr><td style="width:48px">${coverHtml(b,'cover-small')}</td><td><span class="bdg bg-cy">${b.no_perolehan||'–'}</span></td><td><span class="no-panggilan" style="font-size:10.5px;font-weight:700;color:${wNP(b.no_panggilan)};background:${wNP(b.no_panggilan)}18;padding:2px 5px;border-radius:4px">${b.no_panggilan||'–'}</span></td><td style="max-width:170px"><div style="font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.judul||'–'}</div><div style="font-size:9.5px;color:var(--mu)">${ddcKat(b.no_panggilan)}${isBukuDilupuskan(b)?' <span class="bdg bg-re" style="margin-left:4px">Dilupuskan</span>':''}</div>${paparPenempatan(b,true)}</td><td style="font-size:10.5px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.pengarang||'–'}</td><td>${b.tahun||'–'}</td><td><span class="bdg bg-am">${b.punca||'–'}</span></td><td style="font-size:10.5px">${fmtRM(b.harga_rm,b.harga_sen)}</td><td><div style="display:flex;gap:3px"><button type="button" class="btn b-gh b-xs" onclick="editB(this.dataset.bookId)" data-book-id="${escapeHtml(String(b.id))}" title="Edit Rekod">✏️</button><button class="btn b-gh b-xs" onclick="padamB(${b.id})" style="color:var(--red)">🗑️</button></div></td></tr>`).join('')}
 function eksCSV(){const h=['id','no_perolehan','no_panggilan','pengarang','judul','penerbit','tahun','jilid','tarikh_perolehan','no_invois','punca','isbn','harga_rm','harga_sen','muka_surat','catatan','cover_url','cover_file_id','penempatan','rak'];const rows=[h.join(','),...D.buku.map(b=>h.map(k=>`"${(b[k]??'').toString().replace(/"/g,'""')}"`).join(','))];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='buku_'+today()+'.csv';a.click();toast('CSV dieksport!','ok')}
 function editBookModalHtml(){return `<div class="mbg" id="m-edit-b"><div class="modal"><div class="m-hdr"><h3 id="meb-ttl">Edit Rekod</h3><button class="m-x" onclick="closeM('m-edit-b')">✕</button></div><div class="fr c2"><div class="fg"><label>No. Perolehan *</label><input id="eb-nop"></div><div class="fg"><label>No. Panggilan *</label><input id="eb-npn"></div></div><div class="fg"><label>Judul *</label><input id="eb-jdl"></div><div class="fr c2"><div class="fg"><label>Pengarang</label><input id="eb-pgr"></div><div class="fg"><label>Penerbit</label><input id="eb-pnb"></div></div><div class="fr c3"><div class="fg"><label>Tahun</label><input id="eb-thn"></div><div class="fg"><label>Tarikh Perolehan</label><input id="eb-tp"></div><div class="fg"><label>Punca</label><select id="eb-pnc"><option value="">–</option><option>PCG</option><option>BELI</option><option>sumbangan</option><option>SUMBANGAN</option><option>hadiah</option></select></div></div><div class="fr c3"><div class="fg"><label>ISBN</label><div class="isbn-edit-row"><input id="eb-isbn" type="text" placeholder="Scan / taip ISBN" onkeydown="handleEditISBNEnter(event)"><button type="button" class="btn b-cy b-sm icon-btn" title="Scan Kamera" onclick="openEditISBNCameraScanner()">📷</button><button type="button" class="btn b-gh b-sm icon-btn" title="Scanner Fizikal" onclick="focusEditISBNPhysicalScanner()">🔫</button><button type="button" class="btn b-em b-sm" onclick="cariISBNEdit()">🔍 Cari ISBN</button></div><small id="eb-gb-st" style="color:var(--cy)"></small></div><div class="fg"><label>Harga (RM)</label><input id="eb-hrm" type="number" step="0.01" min="0"></div><div class="fg"><label>Muka Surat</label><input id="eb-mk"></div></div>${medanPenempatan('eb')}<input type="hidden" id="eb-id"><div class="m-ft"><button class="btn b-gh" onclick="closeM('m-edit-b')">Batal</button><button class="btn b-em" onclick="simpanEditB()">💾 Simpan</button></div></div></div>`}
 function injectEditCoverUI(){const modal=document.querySelector('#m-edit-b .modal');if(!modal||document.getElementById('edit-cover-url'))return;const foot=modal.querySelector('.m-ft');if(!foot)return;foot.insertAdjacentHTML('beforebegin',`<div class="fg"><label>COVER BUKU</label><div class="cover-uploader"><div class="cover-preview-wrap"><img id="edit-cover-preview" src="" alt="Preview Cover Buku" style="display:none"><div id="edit-cover-placeholder" class="cover-placeholder">Tiada cover buku</div></div><div class="cover-actions"><button type="button" class="btn b-cy b-sm" onclick="document.getElementById('edit-cover-camera').click()">📸 Ambil Gambar</button><button type="button" class="btn b-gh b-sm" onclick="document.getElementById('edit-cover-upload').click()">🖼️ Upload Gambar</button><button type="button" class="btn b-re b-sm" onclick="clearEditCover()">🗑️ Buang Cover</button></div><input id="edit-cover-camera" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" style="display:none" onchange="handleEditCoverFile(this.files[0])"><input id="edit-cover-upload" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" style="display:none" onchange="handleEditCoverFile(this.files[0])"><input id="edit-cover-url" type="hidden"><input id="edit-cover-file-id" type="hidden"><small id="edit-cover-status" style="color:var(--mu)">Cover belum dipilih.</small></div></div>`)}
@@ -1245,7 +1260,7 @@ async function editB(id){
   document.getElementById('meb-ttl').textContent='Edit Rekod';
   const fields={nop:'no_perolehan',npn:'no_panggilan',jdl:'judul',pgr:'pengarang',pnb:'penerbit',thn:'tahun',jilid:'jilid',tp:'tarikh_perolehan',pnc:'punca',isbn:'isbn',hrm:'harga_rm',mk:'muka_surat',rak:'rak'};
   Object.entries(fields).forEach(([el,key])=>{const e=document.getElementById('eb-'+el);if(e)e.value=b[key]??''});
-  const tempat=document.getElementById('eb-tempat');tempat.innerHTML=pilihanTempat(b.penempatan||'');kemasRak('eb');
+  const tempat=document.getElementById('eb-tempat');tempat.value=lokasiTeks(b.penempatan);kemasRak('eb');
   document.getElementById('eb-id').value=b.id;
   const isbnStatus=document.getElementById('eb-gb-st');if(isbnStatus)isbnStatus.textContent='';
   setEditCoverPreview(editCoverOriginalUrl,editCoverOriginalFileId);openM('m-edit-b');return true;
@@ -4519,7 +4534,7 @@ document.addEventListener('DOMContentLoaded',()=>boot(),{once:true});
     const nop=$('db-nop')?.value.trim(),npn=$('db-npn')?.value.trim(),jdl=$('db-jdl')?.value.trim();
     if(!nop||!npn||!jdl){toast('Sila isi medan *','er');return}
     if(window.imageProcessing||window.coverProcessing){toast('Gambar belum selesai diproses.','wa');return}
-    const lokasi=bacaPenempatan('db');if(!lokasi)return;
+    const lokasi=bacaPenempatan('db',true);if(!lokasi)return;
     const btn=$('btn-db');if(btn){btn.disabled=true;btn.textContent='Menyimpan...'}
     let externalCover=currentBookCoverBase64?'':normalizeDriveImageUrl(currentBookCoverUrl||'');
     const data={...lokasi,no_perolehan:nop,no_panggilan:npn,judul:jdl,pengarang:$('db-pgr')?.value.trim()||'',penerbit:$('db-pnb')?.value.trim()||'',tahun:$('db-thn')?.value.trim()||'',jilid:$('db-jilid')?.value.trim()||'',tarikh_perolehan:$('db-tper')?.value.trim()||today(),punca:$('db-pnc')?.value||'',isbn:$('db-isbn')?.value.trim()||'',harga_rm:parseFloat($('db-hrm')?.value)||0,harga_sen:0,no_invois:$('db-inv')?.value.trim()||'',muka_surat:$('db-muka')?.value.trim()||'',catatan:$('db-cat')?.value.trim()||'',cover_url:externalCover,cover_file_id:''};
