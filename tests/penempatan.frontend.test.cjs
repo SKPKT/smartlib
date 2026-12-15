@@ -21,7 +21,7 @@ await test('place and rack filtering, including unassigned books',()=>{
  el('flt-tempat').value='';el('src-b').value='rak a2';run('filtB()');assert(el('tbody-b').innerHTML.includes('Cerita'));
 });
 await test('edit preloads saved location and submits both fields',async()=>{
- await run('editB(2)');assert(el('eb-tempat').innerHTML.includes('Pusat Sumber'));assert.equal(el('eb-rak').value,'Rak A2');
+ await run('editB(2)');assert.equal(el('eb-tempat').value,'Pusat Sumber');assert.equal(el('eb-rak').value,'Rak A2');
  el('eb-tempat').value='Kelas';el('eb-rak').value='';await run('simpanEditB()');const req=captured.at(-1);assert.equal(req.action,'kemaskini');assert.equal(req.data.penempatan,'Kelas');assert.equal(req.data.rak,'');
 });
 await test('register sends location and optional rack; reset clears both',async()=>{
@@ -31,7 +31,7 @@ await test('register sends location and optional rack; reset clears both',async(
  el('db-rak').value='Rak A';assert.equal(run("bacaPenempatan('db')"),null);el('db-rak').value='';assert.equal(run("bacaPenempatan('db').rak"),'');
 });
 await test('custom place creation and case-insensitive de-duplication',()=>{
- run("tambahTempat('db')");assert.equal(el('db-tempat').value,'Bilik Pemulihan');assert(run('senaraiTempat()').includes('Bilik Pemulihan'));
+ el('db-tempat').value='Tahun 3 Melur 2027';const custom=run("bacaPenempatan('db',true)");assert.equal(custom.penempatan,'Tahun 3 Melur 2027');assert(!run("medanPenempatan('db')").includes('<select'));assert(run("medanPenempatan('db')").includes('required'));
  const arr=run("senaraiTempat('PUSAT SUMBER')");assert.equal(arr.filter(v=>v.toLowerCase()==='pusat sumber').length,1);
 });
 await test('OPAC and scan results expose home location',async()=>{
@@ -56,6 +56,20 @@ await test('placement filtering happens before pagination and persists across pa
 });
 await test('public OPAC retains placement fields from public payload',async()=>{
  run("window._mR=_mR='opac';PUBLIC_BOOKS=[{id:90,judul:'Public Demo',no_perolehan:'90',penempatan:'Pusat Sumber',rak:'Rak Awam'}]");el('opac-q').value='rak awam';await run('runOpac()');assert(el('opac-result').innerHTML.includes('Rak Awam'));run("window._mR=_mR=''");
+});
+await test('registration rejects a blank location before calling the API',async()=>{
+ run('pgDaftar()');el('db-nop').value='009';el('db-npn').value='500 TES';el('db-jdl').value='Wajib';el('db-tempat').value='   ';el('db-rak').value='';const before=captured.length;await run('simpanBB()');assert.equal(captured.length,before);
+});
+await test('direct row editor saves only placement and optional rack; cancel preserves data',async()=>{
+ run('pgPerolehan();bukaSuntingPenempatan(3)');const key=run('kunciEditorPenempatan(3)');assert.equal(el(key+'-tempat').value,'Kelas');const before=run('JSON.stringify(D.buku.find(b=>b.id===3))');
+ el(key+'-tempat').value='Tahun 4 Anggerik 2027';run('batalPenempatanSenarai(3)');assert.equal(run('JSON.stringify(D.buku.find(b=>b.id===3))'),before);assert.equal(el(key+'-editor').innerHTML,'');
+ run('bukaSuntingPenempatan(3)');el(key+'-tempat').value='Tahun 4 Anggerik 2027';el(key+'-rak').value='';await run('simpanPenempatanSenarai(3)');assert.equal(captured.at(-1).data.penempatan,'Tahun 4 Anggerik 2027');assert.deepEqual(Object.keys(captured.at(-1).data).sort(),['penempatan','rak']);assert.equal(run('D.buku.find(b=>b.id===3).penempatan'),'Tahun 4 Anggerik 2027');assert(run('senaraiTempat()').includes('Tahun 4 Anggerik 2027'));
+ const publicOutput=run('paparPenempatan(D.buku[0])');assert(!publicOutput.includes('Edit penempatan'));assert(run('rowsB(D.buku)').includes('Edit penempatan'));
+});
+await test('row save failure preserves data and a double click submits once',async()=>{
+ const oldApi=context.api,key=run('kunciEditorPenempatan(3)'),before=run('D.buku.find(b=>b.id===3).penempatan');run('bukaSuntingPenempatan(3)');el(key+'-tempat').value='Tahun 5 2028';
+ context.api=async()=>({ok:false,error:'Gagal ujian'});await run('simpanPenempatanSenarai(3)');assert.equal(run('D.buku.find(b=>b.id===3).penempatan'),before);assert.equal(el(key+'-simpan').disabled,false);
+ let release,calls=0;context.api=()=>{calls++;return new Promise(r=>release=r)};const pending=run('simpanPenempatanSenarai(3)');await run('simpanPenempatanSenarai(3)');assert.equal(calls,1);release({ok:true});await pending;assert.equal(run('D.buku.find(b=>b.id===3).penempatan'),'Tahun 5 2028');context.api=oldApi;
 });
 const result={passed,method:'Node VM with simulated DOM and API; all production inline JavaScript evaluated',limitations:'No real browser layout, real Google Sheets, authentication or live deployment was tested.'};
 if(process.env.SMARTLIB_VALIDATION_REPORT)fs.writeFileSync(process.env.SMARTLIB_VALIDATION_REPORT,JSON.stringify(result,null,2));console.log(`${passed} frontend checks passed.`);
