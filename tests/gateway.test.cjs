@@ -64,7 +64,7 @@ test('Gateway separates two login tabs, quick access and the public demo without
   assert.equal((gateway.match(/role="tab"/g)||[]).length,2);
   assert.equal((gateway.match(/data-gateway-action="opac"/g)||[]).length,1);
   assert.equal((gateway.match(/data-gateway-action="tempahan"/g)||[]).length,1);
-  assert.match(gateway,/href="https:\/\/skpkt.github.io\/smartlibverse\/"/);
+  assert.match(gateway,/href="https:\/\/skpkt.github.io\/smartlibverse\/title\/"/);
   assert.equal((gateway.match(/class="gateway-background"/g)||[]).length,1);
   assert.match(gateway,/srcset="\.\/assets\/hero\/smartlib-gateway-mobile.webp"/);
   assert.doesNotMatch(gateway,/src="\.\/smartlib-logo-official\.png"/);
