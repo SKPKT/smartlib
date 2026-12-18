@@ -5,8 +5,10 @@ const plain = value => trim(value).replace(/<[^>]*>/g, ' ').replace(/&[^;]{2,12}
 const norm = value => plain(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const arr = value => Array.isArray(value) ? value.map(plain).filter(Boolean) : (value ? [plain(value)] : []);
 const validDDC = value => {
-  const v = trim(value).replace(/[^0-9.]/g, '');
-  return /^\d{1,3}(?:\.\d{1,8})?$/.test(v) ? v.padStart(3, '0') : '';
+  const v = trim(value);
+  if (!/^\d{1,3}(?:\.\d{1,8})?$/.test(v)) return '';
+  const parts = v.split('.');
+  return parts[0].padStart(3, '0') + (parts[1] ? '.' + parts[1] : '');
 };
 export function cleanISBN(value) {
   return trim(value).replace(/[^0-9Xx]/g, '').toUpperCase();
@@ -133,7 +135,7 @@ function inferClassification(book, options) {
   }
   if (!best) return null;
   return {
-    code:best.rule.code,label:best.rule.label,confidence:best.score>=6?'medium':'low',
+    code:best.rule.code,label:best.rule.label,confidence:best.score>=4?'medium':'low',
     basis:'inference',source:'Analisis metadata',
     reason:'Padanan berdasarkan ' + [...new Set(best.found)].join(' dan ') + '. Perlu semakan GPM kerana ini bukan nombor DDC yang disahkan katalog.'
   };
