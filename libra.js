@@ -1,4 +1,5 @@
 import {plannerForm,renderPlanner} from './libra-planner.js';
+import {suggestExternalDDC} from './libra-external-ddc.js';
 
 const blank = 'Tiada padanan yang mencukupi dalam katalog rujukan.';
 const e = (tag, text, className) => { const node=document.createElement(tag); if(text!=null)node.textContent=String(text);if(className)node.className=className;return node; };
@@ -11,9 +12,13 @@ export function createLibra(request, launcher) {
     <label>Fungsi <select data-mode><option value="advisor">LIBRA Dewey Advisor</option><option value="planner">LIBRA PSS Program Planner</option></select></label>
     <form data-advisor><label>Subjek, judul atau kod DDC <input name="query" maxlength="240" placeholder="Contoh: penanaman herba"></label>
     <label>ISBN (pilihan) <input name="isbn" maxlength="25" inputmode="numeric"></label>
+    <label>Jenis kandungan <select name="book_type"><option value="">Tidak pasti</option><option value="fiction">Cerita / Fiksyen</option><option value="nonfiction">Fakta / Bukan fiksyen</option></select></label>
+    <label>Bahasa buku <select name="language"><option value="">Tidak pasti</option><option value="ms">Bahasa Melayu</option><option value="en">English</option></select></label>
+    <label>Sinopsis atau ringkasan isi buku (jika ada) <textarea name="description" maxlength="1800" rows="3" placeholder="Contoh: Kisah Dina membantu ibunya di dapur. Ini buku cerita bergambar, bukan buku resipi."></textarea></label>
+    <small>Carian luar menggunakan ISBN, tajuk dan sinopsis untuk cadangan DDC. Keputusan tetap memerlukan pengesahan GPM.</small>
     <label>Judul buku SMARTLIB <input name="book_query" maxlength="100" placeholder="Cari dan pilih rekod untuk semakan GPM"></label>
     <div data-books></div><p data-selected></p>
-    <div class="libra-actions"><button type="button" data-find-book>Cari Buku</button><button type="button" data-search>Cari Rujukan</button><button type="submit">Cadangkan DDC</button></div></form>
+    <div class="libra-actions"><button type="button" data-find-book>Cari Buku</button><button type="button" data-search>Cari Rujukan</button><button type="button" data-external>Cari Buku Luar</button><button type="submit">Cadangkan DDC</button></div></form>
     <form data-planner hidden>${plannerForm}</form>
     <section data-result aria-live="polite"></section><section data-ref aria-live="polite"></section></div>`;
   document.body.append(dialog);
@@ -83,6 +88,73 @@ export function createLibra(request, launcher) {
     } else if(!data.message) append(result,'p',blank);
     if(data.candidates?.length){append(result,'h3','Calon dalam katalog');for(const c of data.candidates){const item=append(result,'p',`${c.nombor_ddc} — ${c.subjek} · hlm. ${c.halaman_pdf} · ${c.status_semakan} `);item.append(button('Lihat Rujukan',()=>showRef(c)));}}
   }
+  // External bibliographic lookup is separate from private catalogue approval and never writes records.
+  function externalParams() {
+    return {
+      query:advisor.elements.query.value.trim(),
+      title:advisor.elements.query.value.trim() || selected?.judul || '',
+      isbn:advisor.elements.isbn.value.trim() || selected?.isbn || '',
+      description:advisor.elements.description.value.trim(),
+      bookType:advisor.elements.book_type.value,
+      language:advisor.elements.language.value,
+      authors:selected?.pengarang || '',
+      publisher:selected?.penerbit || ''
+    };
+  }
+  function applyExternalDDC(candidate) {
+    const field=document.getElementById('db-ddc');
+    if (!field) {say('Buka halaman Daftar Bahan untuk menggunakan nombor DDC ini. Anda boleh salin kodnya dahulu.');return;}
+    const existing=field.value.trim();
+    if(existing&&existing!==candidate.code && !window.confirm('Gantikan DDC sedia ada ' + existing + ' kepada ' + candidate.code + '?'))return;
+    field.value=candidate.code;
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    say('Cadangan diisi dalam borang. Semak pengelasan dan No. Panggilan sebelum menyimpan.');
+  }
+  function showExternal(data) {
+    result.replaceChildren();refs.replaceChildren();
+    append(result,'h3','LIBRA — Carian DDC Buku Baharu');
+    if(data.title)append(result,'p','Tajuk: '+data.title);
+    if(data.isbn)append(result,'p','ISBN: '+data.isbn);
+    if(data.authors?.length)append(result,'p','Penulis: '+data.authors.join(', '));
+    const recommendation=data.recommendation;
+    if(recommendation){
+      append(result,'h3','Cadangan utama: '+recommendation.code+' — '+recommendation.label);
+      fields(result,[['Asas cadangan',recommendation.basis==='external-isbn'?'Nombor daripada rekod ISBN luar':recommendation.basis==='external-title'?'Padanan tajuk katalog luar':'Analisis subjek dan sinopsis'],
+        ['Sumber',recommendation.source],['Keyakinan',recommendation.confidence==='high'?'Tinggi — semak GPM':recommendation.confidence==='medium'?'Sederhana — semak GPM':'Rendah — semak GPM'],['Penjelasan',recommendation.reason]]);
+      const actions=append(result,'div');actions.className='libra-actions';
+      actions.append(button('Salin '+recommendation.code,()=>{
+        if(navigator.clipboard?.writeText)navigator.clipboard.writeText(recommendation.code).then(()=>say('DDC disalin.')).catch(()=>window.prompt('Salin DDC',recommendation.code));
+        else window.prompt('Salin DDC',recommendation.code);
+      }));
+      actions.append(button('Guna di Daftar Bahan',()=>applyExternalDDC(recommendation)));
+    }else{
+      append(result,'p','Tiada nombor DDC yang boleh dicadangkan daripada maklumat tersedia. Tambah sinopsis, jenis buku atau semak katalog DDC bersama GPM.');
+    }
+    if(data.candidates?.length>1){
+      append(result,'h3','Calon lain untuk disemak');
+      for(const c of data.candidates.slice(1,4))append(result,'p',c.code+' — '+c.label+' ('+c.source+')');
+    }
+    if(data.sources?.length){
+      append(result,'h3','Sumber bibliografi yang berjaya ditemui');
+      for(const item of data.sources){
+        const link=append(result,'a',item.name);
+        link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
+        append(result,'p',' ');
+      }
+    }
+    if(data.warnings?.length){append(result,'h3','Perkara perlu disemak');for(const item of data.warnings)append(result,'p',item);}
+    append(result,'p','Cadangan ini tidak mengubah rekod SMARTLIB secara automatik. GPM mesti mengesahkan DDC.');
+    result.scrollIntoView({block:'nearest'});
+  }
+  function runExternal(){
+    const payload=externalParams();
+    if(!payload.title&&!payload.isbn&&!payload.description){say('Masukkan ISBN, tajuk, atau sinopsis buku dahulu.');return;}
+    run('libra_external',payload,showExternal,async (_,p,signal)=>{
+      const data=await suggestExternalDDC(p);
+      if(signal.aborted)throw Error('Carian dibatalkan.');
+      return data;
+    });
+  }
   const viewport=window.visualViewport;
   function resizePlanner() {
     if(!dialog.open||planner.hidden||!viewport)return;
@@ -96,7 +168,7 @@ export function createLibra(request, launcher) {
   function close() {cancel();viewport?.removeEventListener('resize',resizePlanner);viewport?.removeEventListener('scroll',resizePlanner);result.replaceChildren();refs.replaceChildren();if(dialog.open)dialog.close();}
   function showModeStatus() {
     if(!capabilities)return;
-    const ai=capabilities.gemini, catalogue=planner.hidden?(ready?'Katalog Dewey tersedia. ':'Katalog persendirian belum dikonfigurasi. '):'';
+    const ai=capabilities.gemini, catalogue=planner.hidden?(ready?'Katalog Dewey tersedia. Carian luar juga tersedia. ':'Katalog dalaman belum dikonfigurasi. Carian buku luar masih tersedia. '):'';
     const model=ai?.model?' ('+ai.model+')':'';
     $('[data-check-gemini]').hidden=!ai?.configured;
     if(!ai) say(catalogue+'Backend Apps Script LIBRA versi lama; status sambungan Gemini belum dapat disahkan.');
@@ -111,7 +183,8 @@ export function createLibra(request, launcher) {
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('close',()=>launcher.focus());
   $('[data-mode]').onchange=event=>{const plan=event.target.value==='planner';if(capabilities)cancel();advisor.hidden=plan;planner.hidden=!plan;dialog.classList.toggle('libra-planning',plan);result.replaceChildren();refs.replaceChildren();resizePlanner();if(capabilities)showModeStatus();else loadStatus();};
-  $('[data-search]').onclick=()=>{if(ready)search(advisor.elements.query.value.trim());};
+  $('[data-search]').onclick=()=>{if(ready)search(advisor.elements.query.value.trim());else runExternal();};
+  $('[data-external]').onclick=runExternal;
   $('[data-find-book]').onclick=()=>{
     if(!ready)return;
     const q=advisor.elements.book_query.value.trim();if(q.length<2){say('Taip sekurang-kurangnya dua aksara judul buku.');return;}
@@ -121,7 +194,7 @@ export function createLibra(request, launcher) {
       if(!list.children.length)append(list,'p','Tiada buku yang sepadan.');
     });
   };
-  advisor.onsubmit=event=>{event.preventDefault();if(!ready)return;const {query,isbn}=advisor.elements;if(!query.value.trim()&&!isbn.value.trim()&&!selected){say('Masukkan subjek atau ISBN, atau pilih buku SMARTLIB.');return;}run('libra_advice',{query:query.value,isbn: isbn.value,book_id:selected?.id||''},data=>{updateGemini(data);showAdvice(data);});};
+  advisor.onsubmit=event=>{event.preventDefault();const {query,isbn}=advisor.elements;if(!query.value.trim()&&!isbn.value.trim()&&!selected&&!advisor.elements.description.value.trim()){say('Masukkan subjek, ISBN atau sinopsis buku.');return;}if(selected&&ready){run('libra_advice',{query:query.value,isbn:isbn.value,book_id:selected.id},data=>{updateGemini(data);showAdvice(data);});}else runExternal();};
   planner.elements.budget.onchange=()=>{const fixed=planner.elements.budget.value==='Bajet Ditetapkan', limit=planner.elements.budget_limit; $('[data-budget-limit]').hidden=!fixed;limit.disabled=!fixed;limit.required=fixed;};
   async function planRequest(action,payload,signal) {
     try {return await request(action,payload,signal);}
