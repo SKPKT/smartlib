@@ -8,7 +8,7 @@
 .libra-panel header button{margin-left:auto;background:transparent;color:white;font-size:24px;border:0}
 .libra-scroll{max-height:calc(min(80vh,720px) - 69px);overflow:auto;padding:12px 14px}
 .libra-panel label{display:block;font-weight:600;margin:6px 0}
-.libra-panel input,.libra-panel select{width:100%;display:block;padding:7px;margin:3px 0;background:var(--inp,#fff);color:var(--tx,#101c2a);border:1px solid var(--bd,#b8cdc4);border-radius:7px;font:inherit}
+.libra-panel input,.libra-panel select,.libra-panel textarea{width:100%;display:block;padding:7px;margin:3px 0;background:var(--inp,#fff);color:var(--tx,#101c2a);border:1px solid var(--bd,#b8cdc4);border-radius:7px;font:inherit}
 .libra-panel button{cursor:pointer;border:1px solid #0a755d;border-radius:7px;padding:5px 8px;background:#004d3b;color:#fff;font:inherit}
 .libra-panel button:disabled{opacity:.55;cursor:default}
 .libra-actions,.libra-panel [data-books]{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -37,3 +37,6 @@
 .libra-program-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .libra-draft{margin-top:12px;border-top:1px solid var(--bd,#b8cdc4);padding-top:5px}
 @media(max-width:440px){.libra-panel.libra-planning{right:8px;width:calc(100% - 16px)}.libra-planning .libra-planner-form{grid-template-columns:minmax(0,1fr)}.libra-program-actions button{flex:1 1 132px}}
+
+.libra-panel textarea{min-height:72px;resize:vertical}
+.libra-panel [data-advisor] small{display:block;font-size:11px;line-height:1.45;color:var(--mu,#666)}
