@@ -1,4 +1,4 @@
-#libra-launcher{position:fixed;inset:auto 16px 16px auto;z-index:1400;display:grid;justify-items:center;gap:2px;padding:3px 6px 5px;color:#fff;background:#004d3b;border:2px solid #d4af37;border-radius:19px;box-shadow:0 4px 15px #003d3055;font:700 11px/1.2 var(--fn,system-ui,sans-serif);cursor:pointer}
+#libra-launcher{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;cursor:grab;position:fixed;inset:auto 16px 16px auto;z-index:1400;display:grid;justify-items:center;gap:2px;padding:3px 6px 5px;color:#fff;background:#004d3b;border:2px solid #d4af37;border-radius:19px;box-shadow:0 4px 15px #003d3055;font:700 11px/1.2 var(--fn,system-ui,sans-serif);cursor:pointer}
 #libra-launcher img{width:49px;height:49px;object-fit:cover;border-radius:13px}
 .libra-panel{position:fixed;inset:auto 16px 16px auto;margin:0;width:min(460px,calc(100% - 32px));max-height:min(80vh,720px);padding:0;border:1px solid #d4af37;border-radius:16px;color:var(--tx,#101c2a);background:var(--card,#fff);font:400 14px/1.45 var(--fn,system-ui,sans-serif);box-shadow:0 14px 45px #003d3066;overflow:hidden}
 .libra-panel::backdrop{background:#001c1855}
@@ -40,3 +40,6 @@
 
 .libra-panel textarea{min-height:72px;resize:vertical}
 .libra-panel [data-advisor] small{display:block;font-size:11px;line-height:1.45;color:var(--mu,#666)}
+
+#libra-launcher.libra-dragging{cursor:grabbing;opacity:.92;box-shadow:0 8px 26px rgba(0,61,48,.35);z-index:1450;}
+#libra-launcher img{pointer-events:none;user-select:none;-webkit-user-drag:none;}
